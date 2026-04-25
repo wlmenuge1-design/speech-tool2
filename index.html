@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Accessible Dictation Tool</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+
+#container {
+  max-width: 800px;
+  margin: auto;
+}
+
+#reference {
+  background: #f4f4f4;
+  padding: 15px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  margin-bottom: 20px;
+}
+
+#output {
+  margin-top: 20px;
+  padding: 15px;
+  border: 2px solid #ddd;
+  min-height: 100px;
+  border-radius: 8px;
+}
+
+button {
+  padding: 10px 15px;
+  margin-right: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="container">
+
+<h2>🎤 Accessibility Dictation Tool</h2>
+
+<button onclick="startDictation()">Start</button>
+<button onclick="stopDictation()">Stop</button>
+
+<p id="status">Ready</p>
+
+<h3>Reference Text</h3>
+<div id="reference"></div>
+
+<h3>Your Speech</h3>
+<div id="output"></div>
+
+</div>
+
+<script>
+// ===== YOUR FULL TEXT =====
+const referenceText = `
+Die Alpen die sich über acht Länder erstrecken blicken auf eine reiche Geschichte zurück Seit den Zeiten Hannibals und darüber hinaus haben die Alpen die Geschichte Europas geprägt Jedoch wurde erst vor relativ kurzer Zeit das Besteigen der Berge zum Thema
+
+Ursprünge Camping in den Alpen Für Jahrhunderte glaubten lokale Menschen in den Alpen dass es unmöglich war in den Bergen zu campen Deshalb haben Klettergruppen nur Tagesaufträge eingeführt
+
+Das erste Beispiel dafür dass jemand in den Alpen zeltet fand im Jahr 1786 statt
+`;
+
+// Show reference text
+document.getElementById("reference").textContent = referenceText;
+
+let recognition;
+let isRunning = false;
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function startDictation() {
+  if (!SpeechRecognition) {
+    document.getElementById("status").textContent =
+      "Speech recognition not supported in this browser (use Chrome).";
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "de-DE";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isRunning = true;
+    document.getElementById("status").textContent = "Listening...";
+  };
+
+  recognition.onresult = (event) => {
+    let transcript = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+
+    document.getElementById("output").textContent = transcript;
+
+    highlightWords(transcript);
+  };
+
+  recognition.onerror = (event) => {
+    document.getElementById("status").textContent =
+      "Error: " + event.error;
+  };
+
+  recognition.onend = () => {
+    if (isRunning) recognition.start(); // auto-restart
+  };
+
+  recognition.start();
+}
+
+function stopDictation() {
+  isRunning = false;
+  if (recognition) recognition.stop();
+  document.getElementById("status").textContent = "Stopped.";
+}
+
+// Simple word highlight comparison
+function highlightWords(text) {
+  const refWords = referenceText.split(" ");
+  const spokenWords = text.split(" ");
+
+  let highlighted = refWords.map(word => {
+    if (spokenWords.includes(word)) {
+      return `<span style="background:yellow">${word}</span>`;
+    }
+    return word;
+  }).join(" ");
+
+  document.getElementById("reference").innerHTML = highlighted;
+}
+</script>
+
+</body>
+</html>
